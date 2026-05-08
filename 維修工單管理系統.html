@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IV Pump 維修工單管理系統</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:14px;background:#f4f5f7;color:#1a1a2e;min-height:100vh}
+.topbar{background:#1a1a2e;color:#fff;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100}
+.topbar-title{font-size:16px;font-weight:600;letter-spacing:.5px}
+.topbar-sub{font-size:12px;opacity:.6;margin-top:2px}
+.topbar-date{font-size:12px;opacity:.7}
+.container{max-width:1280px;margin:0 auto;padding:1.5rem 2rem}
+.tabs{display:flex;gap:4px;margin-bottom:1.5rem;background:#fff;border-radius:10px;padding:6px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tab{padding:9px 20px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;color:#666;border:none;background:none;transition:all .15s;display:flex;align-items:center;gap:6px}
+.tab:hover{color:#1a1a2e;background:#f4f5f7}
+.tab.active{background:#1a1a2e;color:#fff}
+.tab svg{width:15px;height:15px;flex-shrink:0}
+.panel{display:none}.panel.active{display:block}
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.stat-card{background:#fff;border-radius:12px;padding:1.25rem 1.5rem;box-shadow:0 1px 4px rgba(0,0,0,.07);display:flex;align-items:center;gap:1rem}
+.stat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stat-icon svg{width:22px;height:22px}
+.stat-icon.blue{background:#e8f1ff} .stat-icon.blue svg{stroke:#2563eb}
+.stat-icon.amber{background:#fff7e6} .stat-icon.amber svg{stroke:#d97706}
+.stat-icon.indigo{background:#eef2ff} .stat-icon.indigo svg{stroke:#4f46e5}
+.stat-icon.green{background:#ecfdf5} .stat-icon.green svg{stroke:#059669}
+.stat-num{font-size:26px;font-weight:700;line-height:1;color:#1a1a2e}
+.stat-label{font-size:12px;color:#888;margin-top:3px}
+/* Charts row */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.card{background:#fff;border-radius:12px;padding:1.25rem 1.5rem;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.card-title{font-size:13px;font-weight:600;color:#1a1a2e;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid #f0f0f0}
+.chart-row{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:12px}
+.chart-name{width:75px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;flex-shrink:0}
+.chart-bar-wrap{flex:1;background:#f4f5f7;border-radius:4px;overflow:hidden;height:20px}
+.chart-bar{height:20px;border-radius:4px;background:#c7d7f5;transition:width .4s;min-width:0}
+.chart-count{font-weight:600;color:#1a1a2e;min-width:24px;text-align:right;font-size:12px}
+/* Recent table */
+.recent-table-wrap{overflow-x:auto}
+/* Form */
+.form-card{background:#fff;border-radius:12px;padding:1.5rem;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:600;color:#555;letter-spacing:.2px}
+label .req{color:#e53e3e;margin-left:2px}
+input,select,textarea{width:100%;padding:9px 11px;border:1.5px solid #e8e8ee;border-radius:8px;background:#fff;color:#1a1a2e;font-size:13px;font-family:inherit;transition:border .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.08)}
+textarea{resize:vertical;min-height:64px}
+.btn{padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn svg{width:14px;height:14px}
+.btn-ghost{background:#f4f5f7;color:#444;border:1.5px solid #e8e8ee}
+.btn-ghost:hover{background:#e8e8ee}
+.btn-primary{background:#1a1a2e;color:#fff}
+.btn-primary:hover{background:#2d2d4e}
+.btn-danger{background:#fee2e2;color:#b91c1c;border:1.5px solid #fecaca}
+.btn-danger:hover{background:#fecaca}
+.btn-success{background:#d1fae5;color:#065f46;border:1.5px solid #a7f3d0}
+.btn-success:hover{background:#a7f3d0}
+.btn-row{display:flex;gap:8px;margin-top:1.25rem;justify-content:flex-end}
+.form-section{font-size:11px;font-weight:700;color:#aaa;letter-spacing:1px;text-transform:uppercase;margin:1rem 0 .5rem;grid-column:1/-1;border-top:1px solid #f0f0f0;padding-top:1rem}
+/* Filters */
+.filter-bar{background:#fff;border-radius:12px;padding:1rem 1.25rem;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:1rem;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filter-bar input,.filter-bar select{flex:1;min-width:130px;max-width:200px}
+.filter-bar .spacer{flex:1}
+/* Table */
+.table-card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+th{background:#f8f8fb;padding:10px 12px;text-align:left;font-weight:600;font-size:11px;color:#888;letter-spacing:.3px;text-transform:uppercase;border-bottom:1.5px solid #f0f0f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td{padding:10px 12px;border-bottom:1px solid #f5f5f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;color:#333}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafaff}
+.no-data{text-align:center;padding:3rem;color:#bbb;font-size:13px;grid-column:1/-1}
+.action-btn{padding:5px 10px;font-size:11px;border-radius:6px;cursor:pointer;border:1.5px solid #e8e8ee;background:#f4f5f7;color:#555;font-weight:600;transition:all .15s}
+.action-btn:hover{background:#e8e8ee}
+.table-footer{padding:.75rem 1.25rem;border-top:1px solid #f0f0f0;font-size:12px;color:#aaa;display:flex;justify-content:space-between;align-items:center}
+/* Toast */
+.toast{position:fixed;bottom:2rem;right:2rem;background:#059669;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.15);display:none;z-index:9999;align-items:center;gap:8px}
+.toast.show{display:flex}
+.toast svg{width:16px;height:16px}
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:16px;padding:1.5rem;width:600px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{width:30px;height:30px;border-radius:8px;border:none;background:#f4f5f7;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#555}
+.modal-close:hover{background:#e8e8ee}
+/* Badges */
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge-pluma{background:#e8f1ff;color:#1d4ed8}
+.badge-plum360{background:#f3e8ff;color:#7c3aed}
+.badge-xld{background:#f0fdf4;color:#16a34a}
+/* Responsive */
+@media(max-width:900px){
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .charts-row{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .form-group.full{grid-column:1}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">IV Pump 維修工單管理系統</div>
+    <div class="topbar-sub">送修紀錄追蹤平台</div>
+  </div>
+  <div class="topbar-date" id="top-date"></div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      總覽
+    </button>
+    <button class="tab" onclick="switchTab('new')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      新增工單
+    </button>
+    <button class="tab" onclick="switchTab('list')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/></svg>
+      工單列表
+    </button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="panel-dashboard" class="panel active">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <div><div class="stat-num" id="stat-total">0</div><div class="stat-label">總工單數</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div><div class="stat-num" id="stat-shipped">0</div><div class="stat-label">已出貨</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div><div class="stat-num" id="stat-pending">0</div><div class="stat-label">待出貨</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div><div class="stat-num" id="stat-hospitals">0</div><div class="stat-label">涉及醫院數</div></div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-title">工程師工單量</div>
+        <div id="eng-chart"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">送修前 5 大醫院</div>
+        <div id="hosp-chart"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">最近 10 筆工單</div>
+      <div class="recent-table-wrap">
+        <table>
+          <colgroup>
+            <col style="width:100px"><col style="width:90px"><col style="width:70px"><col style="width:90px">
+            <col style="width:70px"><col style="width:160px"><col style="width:70px"><col style="width:100px"><col style="width:120px">
+          </colgroup>
+          <thead><tr>
+            <th>送修日期</th><th>序號</th><th>機型</th><th>醫院</th><th>單位</th><th>叫修問題</th><th>工程師</th><th>出貨日</th><th>貨運單號</th>
+          </tr></thead>
+          <tbody id="recent-tbody"><tr><td colspan="9" class="no-data">載入中...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW ORDER -->
+  <div id="panel-new" class="panel">
+    <div class="form-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;padding-bottom:.75rem;border-bottom:1px solid #f0f0f0">
+        <div style="font-size:16px;font-weight:700" id="form-title">新增維修工單</div>
+        <div style="font-size:12px;color:#aaa" id="form-id-display"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>送修日期 <span class="req">*</span></label>
+          <input type="date" id="f-date">
+        </div>
+        <div class="form-group">
+          <label>機器序號 <span class="req">*</span></label>
+          <input type="text" id="f-sn" placeholder="例：17742025">
+        </div>
+        <div class="form-group">
+          <label>機型 <span class="req">*</span></label>
+          <select id="f-model">
+            <option value="">請選擇</option>
+            <option>PlumA+</option>
+            <option>Plum360</option>
+            <option>XLD</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>醫院 <span class="req">*</span></label>
+          <input type="text" id="f-hosp" placeholder="輸入醫院名稱" list="hosp-list" autocomplete="off">
+          <datalist id="hosp-list"></datalist>
+        </div>
+        <div class="form-group">
+          <label>單位（病房）</label>
+          <input type="text" id="f-unit" placeholder="例：5F、ICU、醫工">
+        </div>
+        <div class="form-group">
+          <label>負責工程師 <span class="req">*</span></label>
+          <select id="f-eng">
+            <option value="">請選擇</option>
+            <option>Shawn</option>
+            <option>Kevin</option>
+            <option>Gary</option>
+            <option>Steve</option>
+            <option>Casper</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>叫修問題 <span class="req">*</span></label>
+          <textarea id="f-issue" placeholder="描述故障狀況、錯誤代碼..."></textarea>
+        </div>
+        <div class="form-section">出貨資訊</div>
+        <div class="form-group">
+          <label>出貨日期</label>
+          <input type="date" id="f-shipdate">
+        </div>
+        <div class="form-group">
+          <label>貨運單號</label>
+          <input type="text" id="f-trackno" placeholder="輸入單號，自取請填「自取」">
+        </div>
+        <div class="form-group full">
+          <label>維修結果備註</label>
+          <textarea id="f-result" placeholder="維修完成後填寫結果（選填）..."></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="clearForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.63"/></svg>
+          清除
+        </button>
+        <button class="btn btn-primary" onclick="submitOrder()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span id="submit-btn-text">新增工單</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div id="panel-list" class="panel">
+    <div class="filter-bar">
+      <input type="text" id="search-kw" placeholder="🔍 搜尋序號、醫院、問題、貨運單號..." oninput="renderList()" style="flex:2;max-width:320px">
+      <select id="filter-eng" onchange="renderList()">
+        <option value="">所有工程師</option>
+        <option>Shawn</option><option>Kevin</option><option>Gary</option><option>Steve</option><option>Casper</option>
+      </select>
+      <select id="filter-model" onchange="renderList()">
+        <option value="">所有機型</option>
+        <option>PlumA+</option><option>Plum360</option><option>XLD</option>
+      </select>
+      <input type="text" id="filter-hosp" placeholder="篩選醫院..." oninput="renderList()" style="max-width:150px">
+      <div class="spacer"></div>
+      <button class="btn btn-success" onclick="exportExcel()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        匯出 Excel
+      </button>
+    </div>
+    <div class="table-card">
+      <div style="overflow-x:auto">
+        <table>
+          <colgroup>
+            <col style="width:100px"><col style="width:90px"><col style="width:75px"><col style="width:85px"><col style="width:70px">
+            <col style="width:160px"><col style="width:70px"><col style="width:100px"><col style="width:120px"><col style="width:75px">
+          </colgroup>
+          <thead><tr>
+            <th>送修日期</th><th>序號</th><th>機型</th><th>醫院</th><th>單位</th>
+            <th>叫修問題</th><th>工程師</th><th>出貨日</th><th>貨運單號</th><th>操作</th>
+          </tr></thead>
+          <tbody id="list-tbody"><tr><td colspan="10" class="no-data">載入中...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span id="list-count" style="color:#aaa;font-size:12px">-</span>
+        <span style="font-size:11px;color:#ccc">點擊「編輯」可修改工單資料</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-bg" id="edit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">編輯工單</div>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>送修日期 <span class="req">*</span></label><input type="date" id="m-date"></div>
+      <div class="form-group"><label>機器序號 <span class="req">*</span></label><input type="text" id="m-sn"></div>
+      <div class="form-group"><label>機型</label>
+        <select id="m-model"><option value="">請選擇</option><option>PlumA+</option><option>Plum360</option><option>XLD</option></select>
+      </div>
+      <div class="form-group"><label>醫院</label><input type="text" id="m-hosp" list="hosp-list2"><datalist id="hosp-list2"></datalist></div>
+      <div class="form-group"><label>單位</label><input type="text" id="m-unit"></div>
+      <div class="form-group"><label>工程師</label>
+        <select id="m-eng"><option value="">請選擇</option><option>Shawn</option><option>Kevin</option><option>Gary</option><option>Steve</option><option>Casper</option></select>
+      </div>
+      <div class="form-group full"><label>叫修問題</label><textarea id="m-issue"></textarea></div>
+      <div class="form-group"><label>出貨日期</label><input type="date" id="m-shipdate"></div>
+      <div class="form-group"><label>貨運單號</label><input type="text" id="m-trackno"></div>
+      <div class="form-group full"><label>維修結果備註</label><textarea id="m-result"></textarea></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-danger" onclick="deleteOrder()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        刪除
+      </button>
+      <div style="flex:1"></div>
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveEdit()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        儲存
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg">操作成功</span>
+</div>
+
+<script>
+const SEED = [{"id":"ORD-1000","date":"2026-02-24","sn":"17742025","model":"PlumA+","hosp":"東港安泰","unit":"5F","issue":"N232","eng":"Shawn","shipdate":"2026-02-25","trackno":"010122421841","result":""},{"id":"ORD-1001","date":"2026-02-13","sn":"19769529","model":"PlumA+","hosp":"陽大","unit":"腫瘤","issue":"機器自己開機且無法關機","eng":"Shawn","shipdate":"2026-02-25","trackno":"010122425001","result":""},{"id":"ORD-1002","date":"2026-02-13","sn":"19769312","model":"PlumA+","hosp":"陽大","unit":"SICU","issue":"無法設定銀幕開機","eng":"Steve","shipdate":"2026-02-25","trackno":"010122425001","result":""},{"id":"ORD-1003","date":"2026-02-24","sn":"17705780","model":"PlumA+","hosp":"中壢天祥","unit":"醫工","issue":"要換檔板 show air","eng":"Shawn","shipdate":"2026-02-26","trackno":"010122425002","result":""},{"id":"ORD-1004","date":"2026-02-24","sn":"17706059","model":"PlumA+","hosp":"中壢天祥","unit":"醫工","issue":"要換檔板 show air","eng":"Steve","shipdate":"2026-02-26","trackno":"010122425002","result":""},{"id":"ORD-1005","date":"2026-02-24","sn":"21663910","model":"PlumA+","hosp":"中國附醫","unit":"CCU(RCC1借用)","issue":"N234,電源後蓋少零件","eng":"Kevin","shipdate":"2026-03-03","trackno":"010122421843","result":""},{"id":"ORD-1006","date":"2026-02-24","sn":"17759431","model":"PlumA+","hosp":"中國附醫","unit":"7I OPD","issue":"E380,Plunger failure","eng":"Kevin","shipdate":"2026-03-03","trackno":"010122421843","result":""},{"id":"ORD-1007","date":"2026-03-02","sn":"21663240","model":"PlumA+","hosp":"中國附醫","unit":"7B-09","issue":"發熱","eng":"Kevin","shipdate":"2026-03-03","trackno":"010122421843","result":""},{"id":"ORD-1008","date":"2026-03-02","sn":"17749790","model":"PlumA+","hosp":"中國附醫","unit":"7B-21","issue":"Air","eng":"Kevin","shipdate":"2026-03-03","trackno":"010122421843","result":""},{"id":"ORD-1009","date":"2026-02-24","sn":"21662784","model":"PlumA+","hosp":"中國附醫","unit":"14C","issue":"無法開機，燒焦味","eng":"Kevin","shipdate":"2026-03-03","trackno":"010122421843","result":""},{"id":"ORD-1010","date":"2026-02-24","sn":"17751107","model":"PlumA+","hosp":"中國附醫","unit":"7I OPD","issue":"E433 Proxy pressure sensor2","eng":"Kevin","shipdate":"2026-03-03","trackno":"010122421843","result":""},{"id":"ORD-1011","date":"2026-03-02","sn":"17760717","model":"PlumA+","hosp":"台北國泰","unit":"MICU 1","issue":"無法充電","eng":"Steve","shipdate":"2026-03-04","trackno":"自取","result":""},{"id":"ORD-1012","date":"2026-03-04","sn":"17760683","model":"PlumA+","hosp":"台北國泰","unit":"NCU 13","issue":"Prox Air","eng":"Gary","shipdate":"2026-03-04","trackno":"自取","result":""},{"id":"ORD-1013","date":"2026-03-02","sn":"21660861","model":"PlumA+","hosp":"台北國泰","unit":"22W","issue":"機器開始running後會一直跳到NP畫面","eng":"Steve","shipdate":"2026-03-04","trackno":"自取","result":""},{"id":"ORD-1014","date":"2026-02-24","sn":"21664550","model":"PlumA+","hosp":"新店耕莘","unit":"ER 1","issue":"Clamp磨損更換","eng":"Steve","shipdate":"2026-03-04","trackno":"自取","result":""},{"id":"ORD-1015","date":"2026-02-24","sn":"21774364","model":"PlumA+","hosp":"署北","unit":"No.104","issue":"無法使用","eng":"Shawn","shipdate":"2026-03-04","trackno":"自取","result":""},{"id":"ORD-1016","date":"2026-02-24","sn":"19995447","model":"PlumA+","hosp":"署北","unit":"No.129","issue":"阻塞無法排除(同樣問題送修第三次)","eng":"Gary","shipdate":"2026-03-04","trackno":"自取","result":""},{"id":"ORD-1017","date":"2026-03-02","sn":"21662324","model":"PlumA+","hosp":"陽大","unit":"RCC","issue":"N233","eng":"Kevin","shipdate":"2026-03-04","trackno":"010122421857","result":""},{"id":"ORD-1018","date":"2026-03-02","sn":"19769496","model":"PlumA+","hosp":"陽大","unit":"腫瘤","issue":"N251","eng":"Shawn","shipdate":"2026-03-04","trackno":"010122421857","result":""},{"id":"ORD-1019","date":"2026-03-02","sn":"19769771","model":"PlumA+","hosp":"陽大","unit":"6A","issue":"N234","eng":"Steve","shipdate":"2026-03-04","trackno":"010122421857","result":""},{"id":"ORD-1020","date":"2026-03-02","sn":"17756627","model":"PlumA+","hosp":"亞東","unit":"BME115013104","issue":"開啟後顯示故障無法使用","eng":"Shawn","shipdate":"2026-03-04","trackno":"自取","result":""},{"id":"ORD-1021","date":"2026-03-02","sn":"21657930","model":"PlumA+","hosp":"亞東","unit":"BME1150225010","issue":"關上門面板仍呈現open","eng":"Steve","shipdate":"2026-03-04","trackno":"自取","result":""},{"id":"ORD-1022","date":"2026-03-03","sn":"17748426","model":"PlumA+","hosp":"高雄國軍","unit":"W25","issue":"E433","eng":"Kevin","shipdate":"2026-03-05","trackno":"010122421860","result":""},{"id":"ORD-1023","date":"2026-03-03","sn":"17760944","model":"PlumA+","hosp":"高雄國軍","unit":"供應室","issue":"N234","eng":"Kevin","shipdate":"2026-03-05","trackno":"010122421860","result":""},{"id":"ORD-1024","date":"2026-03-03","sn":"21663703","model":"PlumA+","hosp":"部屏東","unit":"醫工","issue":"E433","eng":"Steve","shipdate":"2026-03-05","trackno":"010122421860","result":""},{"id":"ORD-1025","date":"2026-03-03","sn":"21666230","model":"PlumA+","hosp":"民生","unit":"內診","issue":"單位反映會冒煙","eng":"Kevin","shipdate":"2026-03-05","trackno":"010122421860","result":""},{"id":"ORD-1026","date":"2026-03-03","sn":"17738629","model":"PlumA+","hosp":"部台南","unit":"內二","issue":"N251","eng":"Gary","shipdate":"2026-03-05","trackno":"010122421860","result":""},{"id":"ORD-1027","date":"2026-03-03","sn":"17729153","model":"PlumA+","hosp":"國軍左營","unit":"W3","issue":"N187","eng":"Steve","shipdate":"2026-03-05","trackno":"010122421860","result":""},{"id":"ORD-1028","date":"2026-03-03","sn":"17729209","model":"PlumA+","hosp":"部桃","unit":"ER8","issue":"充電燈沒亮","eng":"Steve","shipdate":"2026-03-05","trackno":"010122421849","result":""},{"id":"ORD-1029","date":"2026-03-03","sn":"21664455","model":"PlumA+","hosp":"部桃","unit":"ICU 30","issue":"正面左邊有裂開","eng":"Steve","shipdate":"2026-03-05","trackno":"010122421849","result":""},{"id":"ORD-1030","date":"2026-02-26","sn":"17760428","model":"PlumA+","hosp":"部桃","unit":"ER 13","issue":"後面無法鎖緊點滴架","eng":"Kevin","shipdate":"2026-03-05","trackno":"010122421849","result":""},{"id":"ORD-1031","date":"2026-03-03","sn":"17703763","model":"PlumA+","hosp":"中國附醫","unit":"6A","issue":"N232","eng":"Kevin","shipdate":"2026-03-05","trackno":"010122421863","result":""},{"id":"ORD-1032","date":"2026-03-06","sn":"19769124","model":"PlumA+","hosp":"高雄岡山","unit":"ICU 4","issue":"N232","eng":"Shawn","shipdate":"2026-03-06","trackno":"010122421862","result":""},{"id":"ORD-1033","date":"2026-03-04","sn":"43483640","model":"Plum360","hosp":"聖保祿","unit":"新院5B","issue":"阻塞","eng":"Gary","shipdate":"2026-03-11","trackno":"Mike自取","result":""},{"id":"ORD-1034","date":"2026-03-05","sn":"17748348","model":"PlumA+","hosp":"台安","unit":"ICU","issue":"無法開機","eng":"Kevin","shipdate":"2026-03-11","trackno":"自取","result":""},{"id":"ORD-1035","date":"2026-03-11","sn":"17754855","model":"PlumA+","hosp":"中壢天晟","unit":"Hosp","issue":"N254","eng":"Kevin","shipdate":"2026-03-11","trackno":"010122421870","result":""},{"id":"ORD-1036","date":"2026-03-05","sn":"21664912","model":"PlumA+","hosp":"輔大","unit":"8B","issue":"N186","eng":"Steve","shipdate":"2026-03-11","trackno":"自取","result":""},{"id":"ORD-1037","date":"2026-03-02","sn":"30005139","model":"Plum360","hosp":"林口長庚","unit":"11F B0197","issue":"N250","eng":"Steve","shipdate":"2026-03-13","trackno":"010122421868","result":""},{"id":"ORD-1038","date":"2026-03-03","sn":"21663619","model":"PlumA+","hosp":"茂盛醫院","unit":"醫工","issue":"已更換電池還是顯示更換電池","eng":"Shawn","shipdate":"2026-03-13","trackno":"010122421859","result":""},{"id":"ORD-1039","date":"2026-03-03","sn":"21663556","model":"PlumA+","hosp":"茂盛醫院","unit":"醫工","issue":"背夾維修 請報價","eng":"Kevin","shipdate":"2026-03-13","trackno":"010122421859","result":""},{"id":"ORD-1040","date":"2026-03-04","sn":"21663098","model":"PlumA+","hosp":"彰化醫院","unit":"6B1","issue":"已更換電池無法充入，先拔掉電源連接卡匣無法放入","eng":"Steve","shipdate":"2026-03-13","trackno":"010122421859","result":""},{"id":"ORD-1041","date":"2026-03-04","sn":"17719965","model":"PlumA+","hosp":"台中國軍","unit":"ICU","issue":"當機、需電池檢測、N185","eng":"Kevin","shipdate":"2026-03-13","trackno":"010122421859","result":""},{"id":"ORD-1042","date":"2026-03-09","sn":"19996158","model":"Plum360","hosp":"大里仁愛","unit":"9A03","issue":"Lever彈簧斷裂","eng":"Steve","shipdate":"2026-03-13","trackno":"010122421869","result":""},{"id":"ORD-1043","date":"2026-03-16","sn":"19769901","model":"PlumA+","hosp":"陽大","unit":"9A","issue":"閥門故障","eng":"Shawn","shipdate":"2026-03-18","trackno":"010122421886","result":""},{"id":"ORD-1044","date":"2026-03-16","sn":"21662255","model":"PlumA+","hosp":"陽大","unit":"ER","issue":"Replace battery,螢幕畫面有一條線","eng":"Steve","shipdate":"2026-03-18","trackno":"010122421886","result":""},{"id":"ORD-1045","date":"2026-03-17","sn":"21663141","model":"PlumA+","hosp":"中國附醫","unit":"Cath room","issue":"摔落前蓋板斷裂，close lever斷裂","eng":"Kevin","shipdate":"2026-03-20","trackno":"010122421887","result":""},{"id":"ORD-1046","date":"2026-03-17","sn":"21661140","model":"PlumA+","hosp":"中國附醫","unit":"ER 13","issue":"N180,E345","eng":"Kevin","shipdate":"2026-03-20","trackno":"010122421887","result":""},{"id":"ORD-1047","date":"2026-03-18","sn":"21659344","model":"PlumA+","hosp":"高雄岡山","unit":"6BI","issue":"N186","eng":"Shawn","shipdate":"2026-03-19","trackno":"010122421888","result":""},{"id":"ORD-1048","date":"2026-03-19","sn":"17717445","model":"PlumA+","hosp":"台中國軍","unit":"5F 11","issue":"檢測Alarm無法排除","eng":"Steve","shipdate":"2026-03-23","trackno":"0101224225019","result":""},{"id":"ORD-1049","date":"2026-03-19","sn":"17750542","model":"PlumA+","hosp":"部立苗栗","unit":"3AB","issue":"開機N251","eng":"Steve","shipdate":"2026-03-23","trackno":"0101224225019","result":""},{"id":"ORD-1050","date":"2026-03-19","sn":"17750794","model":"PlumA+","hosp":"彰化醫院","unit":"7A2","issue":"一開機就叫184,無法跳按工程畫面","eng":"Shawn","shipdate":"2026-03-23","trackno":"0101224225019","result":""},{"id":"ORD-1051","date":"2026-03-19","sn":"21663639","model":"PlumA+","hosp":"彰化醫院","unit":"放腫6","issue":"使用中會跳回NP,按鍵不好按壓","eng":"Steve","shipdate":"2026-03-23","trackno":"0101224225019","result":""},{"id":"ORD-1052","date":"2026-03-19","sn":"17747144","model":"PlumA+","hosp":"豐原醫院","unit":"ER 5","issue":"E380","eng":"Shawn","shipdate":"2026-03-23","trackno":"0101224225019","result":""},{"id":"ORD-1053","date":"2026-03-19","sn":"17750774","model":"PlumA+","hosp":"豐原醫院","unit":"2ICU","issue":"E380","eng":"Shawn","shipdate":"2026-03-23","trackno":"0101224225019","result":""},{"id":"ORD-1054","date":"2026-03-18","sn":"21666381","model":"PlumA+","hosp":"振興","unit":"醫工","issue":"N232","eng":"Shawn","shipdate":"2026-03-24","trackno":"自取","result":""},{"id":"ORD-1055","date":"2026-03-18","sn":"21663779","model":"PlumA+","hosp":"振興","unit":"醫工","issue":"門把斷裂","eng":"Steve","shipdate":"2026-03-24","trackno":"自取","result":""},{"id":"ORD-1056","date":"2026-03-12","sn":"21655855","model":"PlumA+","hosp":"亞東","unit":"醫工","issue":"設定24小時，但時間到卻剩下至少1/3","eng":"Steve","shipdate":"2026-03-24","trackno":"自取","result":""},{"id":"ORD-1057","date":"2026-03-24","sn":"21655856","model":"PlumA+","hosp":"振興","unit":"醫工","issue":"上下選擇鍵故障","eng":"Steve","shipdate":"2026-03-25","trackno":"自取","result":""},{"id":"ORD-1058","date":"2026-03-24","sn":"21665978","model":"PlumA+","hosp":"振興","unit":"醫工","issue":"旋鈕磨損，無法鎖緊正常使用","eng":"Kevin","shipdate":"2026-03-25","trackno":"自取","result":""},{"id":"ORD-1059","date":"2026-03-24","sn":"21661476","model":"PlumA+","hosp":"台北馬偕","unit":"CSR","issue":"門邊彈簧掉落","eng":"Steve","shipdate":"2026-03-25","trackno":"自取","result":""},{"id":"ORD-1060","date":"2026-03-24","sn":"21665420","model":"PlumA+","hosp":"恩主公","unit":"醫工","issue":"換新電池約半年出現Replace Battery,此狀況約兩年","eng":"Steve","shipdate":"2026-03-26","trackno":"010122421941","result":""},{"id":"ORD-1061","date":"2026-02-26","sn":"17756842","model":"PlumA+","hosp":"新竹國泰","unit":"NICU","issue":"N185","eng":"Kevin","shipdate":"2026-03-30","trackno":"010116290857","result":""},{"id":"ORD-1062","date":"2026-02-26","sn":"17760967","model":"PlumA+","hosp":"新竹國泰","unit":"CSR","issue":"N185","eng":"Kevin","shipdate":"2026-03-30","trackno":"010116290857","result":""},{"id":"ORD-1063","date":"2026-02-26","sn":"17760531","model":"PlumA+","hosp":"新竹國泰","unit":"ES","issue":"N185","eng":"Kevin","shipdate":"2026-03-30","trackno":"010116290857","result":""},{"id":"ORD-1064","date":"2026-02-26","sn":"17756961","model":"PlumA+","hosp":"新竹國泰","unit":"醫工","issue":"N234","eng":"Kevin","shipdate":"2026-03-30","trackno":"010116290857","result":""},{"id":"ORD-1065","date":"2026-03-23","sn":"21760620","model":"Plum360","hosp":"署台北","unit":"No.15","issue":"此為重複送修三次，請更換需要零件","eng":"Kevin","shipdate":"2026-03-30","trackno":"自取","result":""},{"id":"ORD-1066","date":"2026-02-05","sn":"21659379","model":"PlumA+","hosp":"台北國泰","unit":"7W","issue":"E324","eng":"Shawn","shipdate":"2026-03-30","trackno":"自取","result":""},{"id":"ORD-1067","date":"2026-03-24","sn":"21664765","model":"PlumA+","hosp":"新店耕莘","unit":"CCU No.24","issue":"開機後螢幕無法顯示、模糊","eng":"Kevin","shipdate":"2026-03-30","trackno":"自取","result":""},{"id":"ORD-1068","date":"2026-03-24","sn":"21665367","model":"PlumA+","hosp":"新店耕莘","unit":"CCU No.6","issue":"機器無法正常運作","eng":"Kevin","shipdate":"2026-03-30","trackno":"自取","result":""},{"id":"ORD-1069","date":"2026-03-24","sn":"21664925","model":"PlumA+","hosp":"安康耕莘","unit":"ICU No.6","issue":"面板信息按鍵*4無功能","eng":"Steve","shipdate":"2026-03-30","trackno":"自取","result":""},{"id":"ORD-1070","date":"2026-03-26","sn":"21666801","model":"PlumA+","hosp":"平等澄清","unit":"13F","issue":"電池問題","eng":"Shawn","shipdate":"2026-03-31","trackno":"010110131338","result":""},{"id":"ORD-1071","date":"2026-03-26","sn":"17740280","model":"PlumA+","hosp":"平等澄清","unit":"","issue":"Replace battery","eng":"Kevin","shipdate":"2026-03-31","trackno":"010110131338","result":""},{"id":"ORD-1072","date":"2026-03-26","sn":"17740943","model":"PlumA+","hosp":"平等澄清","unit":"","issue":"Replace battery","eng":"Steve","shipdate":"2026-03-31","trackno":"010110131338","result":""},{"id":"ORD-1073","date":"2026-03-18","sn":"17749396","model":"PlumA+","hosp":"嘉基","unit":"10D","issue":"Pump有螞蟻進出","eng":"Steve","shipdate":"2026-04-02","trackno":"010116290721","result":""},{"id":"ORD-1074","date":"2026-03-18","sn":"21666913","model":"PlumA+","hosp":"嘉基","unit":"10D","issue":"Pump有螞蟻進出","eng":"Steve","shipdate":"2026-04-02","trackno":"010116290721","result":""},{"id":"ORD-1075","date":"2026-03-31","sn":"17696513","model":"PlumA+","hosp":"門諾醫院","unit":"6A","issue":"需查閱3/22 中午12點至3/23下午2點期間的流量及流速","eng":"Kevin","shipdate":"2026-04-02","trackno":"010122421994","result":""},{"id":"ORD-1076","date":"2026-04-01","sn":"21655738","model":"PlumA+","hosp":"門諾醫院","unit":"6DF","issue":"Replace battery","eng":"Kevin","shipdate":"2026-04-02","trackno":"010122421994","result":""},{"id":"ORD-1077","date":"2026-03-30","sn":"19769791","model":"PlumA+","hosp":"陽大","unit":"6B","issue":"機器顯示輸液完成，但要帶仍有藥","eng":"Steve","shipdate":"2026-04-07","trackno":"010122421881","result":""},{"id":"ORD-1078","date":"2026-03-30","sn":"21662324","model":"PlumA+","hosp":"陽大","unit":"RCC","issue":"N185","eng":"Kevin","shipdate":"2026-04-07","trackno":"010122421881","result":""},{"id":"ORD-1079","date":"2026-03-26","sn":"17748408","model":"PlumA+","hosp":"中心","unit":"11F","issue":"Charge燈不亮","eng":"Steve","shipdate":"2026-04-09","trackno":"自取","result":""},{"id":"ORD-1080","date":"2026-03-26","sn":"17749052","model":"PlumA+","hosp":"中心","unit":"11F","issue":"Charge燈不亮","eng":"Kevin","shipdate":"2026-04-09","trackno":"自取","result":""},{"id":"ORD-1081","date":"2026-03-26","sn":"17743082","model":"PlumA+","hosp":"中心","unit":"11F","issue":"Charge燈不亮","eng":"Steve","shipdate":"2026-04-09","trackno":"自取","result":""},{"id":"ORD-1082","date":"2026-03-26","sn":"21658135","model":"PlumA+","hosp":"中山","unit":"","issue":"開機設定時會跳出N250","eng":"Kevin","shipdate":"2026-04-09","trackno":"自取","result":""},{"id":"ORD-1083","date":"2026-04-08","sn":"21760948","model":"Plum360","hosp":"義大","unit":"11B02","issue":"E342","eng":"Kevin","shipdate":"2026-04-09","trackno":"010110666902","result":""},{"id":"ORD-1084","date":"2026-04-08","sn":"19994535","model":"Plum360","hosp":"義大","unit":"","issue":"啟動有怪聲","eng":"Kevin","shipdate":"2026-04-09","trackno":"010110666902","result":""},{"id":"ORD-1085","date":"2026-04-02","sn":"21666454","model":"PlumA+","hosp":"振興","unit":"醫工","issue":"螢幕無法顯示，且開機會長鳴並不段重開","eng":"Kevin","shipdate":"2026-04-09","trackno":"自取","result":""},{"id":"ORD-1086","date":"2026-04-10","sn":"19769666","model":"PlumA+","hosp":"阮綜合","unit":"7ICU","issue":"N234","eng":"Steve","shipdate":"2026-04-14","trackno":"","result":""},{"id":"ORD-1087","date":"2026-04-10","sn":"19769815","model":"PlumA+","hosp":"阮綜合","unit":"","issue":"N250","eng":"Kevin","shipdate":"2026-04-14","trackno":"","result":""},{"id":"ORD-1088","date":"2026-04-10","sn":"17760034","model":"PlumA+","hosp":"門諾醫院","unit":"ER","issue":"Replace Battery","eng":"Kevin","shipdate":"2026-04-15","trackno":"010122421976","result":""},{"id":"ORD-1089","date":"2026-04-10","sn":"19769704","model":"PlumA+","hosp":"門諾醫院","unit":"","issue":"螢幕閃退、Replace Battery","eng":"Kevin","shipdate":"2026-04-14","trackno":"010122421976","result":""},{"id":"ORD-1090","date":"2026-04-10","sn":"19995455","model":"Plum360","hosp":"部立台北","unit":"SICU","issue":"Prox Occlusion","eng":"Kevin","shipdate":"2026-04-14","trackno":"自取","result":""},{"id":"ORD-1091","date":"2026-04-14","sn":"17741988","model":"PlumA+","hosp":"軍桃","unit":"1ICU","issue":"頻繁顯示阻塞","eng":"Kevin","shipdate":"2026-04-17","trackno":"010116597480","result":""},{"id":"ORD-1092","date":"2026-04-14","sn":"17748080","model":"PlumA+","hosp":"軍桃","unit":"32R","issue":"Distal air","eng":"Kevin","shipdate":"2026-04-17","trackno":"010116597480","result":""},{"id":"ORD-1093","date":"2026-04-14","sn":"17749400","model":"PlumA+","hosp":"軍桃","unit":"1ICU","issue":"Distal air","eng":"Shawn","shipdate":"2026-04-17","trackno":"010116597480","result":""},{"id":"ORD-1094","date":"2026-04-15","sn":"21662576","model":"PlumA+","hosp":"振興","unit":"醫工","issue":"螢幕故障","eng":"Steve","shipdate":"2026-04-17","trackno":"自取","result":""},{"id":"ORD-1095","date":"2026-04-15","sn":"21664863","model":"PlumA+","hosp":"振興","unit":"醫工","issue":"機器不斷重開機","eng":"Kevin","shipdate":"2026-04-17","trackno":"自取","result":""},{"id":"ORD-1096","date":"2026-04-14","sn":"21772526","model":"Plum360","hosp":"義大","unit":"6A-6","issue":"E432","eng":"Kevin","shipdate":"2026-04-20","trackno":"010110666895","result":""},{"id":"ORD-1097","date":"2026-04-14","sn":"19996121","model":"Plum360","hosp":"義大","unit":"門化14","issue":"N234","eng":"Kevin","shipdate":"2026-04-20","trackno":"010110666895","result":""},{"id":"ORD-1098","date":"2026-04-14","sn":"21784130","model":"Plum360","hosp":"義大","unit":"9A02","issue":"Cassette test failure","eng":"Kevin","shipdate":"2026-04-20","trackno":"010110666895","result":""},{"id":"ORD-1099","date":"2026-04-14","sn":"21771364","model":"Plum360","hosp":"義大","unit":"5B07","issue":"E343","eng":"Kevin","shipdate":"2026-04-20","trackno":"010110666895","result":""},{"id":"ORD-1100","date":"2026-04-14","sn":"21665220","model":"PlumA+","hosp":"恩主公","unit":"小兒科","issue":"壓力值有誤差需校正","eng":"Steve","shipdate":"2026-04-20","trackno":"010122421973","result":""},{"id":"ORD-1101","date":"2026-04-14","sn":"17761007","model":"PlumA+","hosp":"中心","unit":"供應中心","issue":"無法蓄電","eng":"Shawn","shipdate":"2026-04-21","trackno":"自取","result":""},{"id":"ORD-1102","date":"2026-04-14","sn":"21665091","model":"PlumA+","hosp":"輔大","unit":"SICU","issue":"E380","eng":"Kevin","shipdate":"2026-04-21","trackno":"自取","result":""},{"id":"ORD-1103","date":"2026-04-16","sn":"21663630","model":"PlumA+","hosp":"高醫","unit":"14ES","issue":"malfiunction","eng":"Shawn","shipdate":"2026-04-22","trackno":"自取","result":""},{"id":"ORD-1104","date":"2026-04-16","sn":"21662394","model":"PlumA+","hosp":"阮綜合","unit":"12C","issue":"字體顯示異常","eng":"Steve","shipdate":"2026-04-22","trackno":"010122421970","result":""},{"id":"ORD-1105","date":"2026-04-17","sn":"17753296","model":"PlumA+","hosp":"新竹和平","unit":"採購","issue":"Pump開機長叫","eng":"Steve","shipdate":"2026-04-22","trackno":"010122421972","result":""},{"id":"ORD-1106","date":"2026-04-17","sn":"46449719","model":"Plum360","hosp":"北榮","unit":"A123","issue":"無法連線","eng":"Casper","shipdate":"2026-04-22","trackno":"010122421963","result":""},{"id":"ORD-1107","date":"2026-04-21","sn":"21659131","model":"PlumA+","hosp":"中國醫","unit":"OPD","issue":"E380","eng":"Kevin","shipdate":"2026-04-23","trackno":"010122421939","result":""},{"id":"ORD-1108","date":"2026-04-21","sn":"21658275","model":"PlumA+","hosp":"亞東","unit":"醫工","issue":"顯示door異常","eng":"Steve","shipdate":"2026-04-23","trackno":"自取","result":""},{"id":"ORD-1109","date":"2026-04-21","sn":"21658218","model":"PlumA+","hosp":"亞東","unit":"醫工","issue":"閥門關不緊","eng":"Steve","shipdate":"2026-04-23","trackno":"自取","result":""},{"id":"ORD-1110","date":"2026-04-15","sn":"21565229","model":"PlumA+","hosp":"新店耕莘","unit":"醫工","issue":"N234","eng":"Shawn","shipdate":"2026-04-23","trackno":"自取","result":""},{"id":"ORD-1111","date":"2026-04-15","sn":"21665329","model":"PlumA+","hosp":"新店耕莘","unit":"醫工","issue":"卡匣門無法關閉","eng":"Steve","shipdate":"2026-04-23","trackno":"自取","result":""},{"id":"ORD-1112","date":"2026-04-20","sn":"19996425","model":"Plum360","hosp":"義大","unit":"ER-1","issue":"open handle 損壞","eng":"Kevin","shipdate":"2026-04-24","trackno":"010110666898","result":""},{"id":"ORD-1113","date":"2026-04-20","sn":"21775017","model":"Plum360","hosp":"義大","unit":"7B-1","issue":"E345","eng":"Kevin","shipdate":"2026-04-24","trackno":"010110666898","result":""},{"id":"ORD-1114","date":"2026-04-20","sn":"19996270","model":"Plum360","hosp":"義大","unit":"C棟門化","issue":"Occlusion","eng":"Kevin","shipdate":"2026-04-24","trackno":"010110666898","result":""},{"id":"ORD-1115","date":"2026-04-24","sn":"21661003","model":"PlumA+","hosp":"高醫岡山","unit":"513C","issue":"display","eng":"Steve","shipdate":"2026-04-24","trackno":"010122421957","result":""},{"id":"ORD-1116","date":"2026-04-21","sn":"17757716","model":"PlumA+","hosp":"門諾醫院","unit":"ER","issue":"Replace battery","eng":"Kevin","shipdate":"2026-04-24","trackno":"010122421962","result":""},{"id":"ORD-1117","date":"2026-04-21","sn":"17749569","model":"PlumA+","hosp":"門諾醫院","unit":"醫工","issue":"Replace battery","eng":"Kevin","shipdate":"2026-04-24","trackno":"010122421962","result":""},{"id":"ORD-1118","date":"2026-04-17","sn":"17760058","model":"PlumA+","hosp":"新光","unit":"SICU","issue":"門故障","eng":"Steve","shipdate":"2026-04-24","trackno":"010116597571","result":""},{"id":"ORD-1119","date":"2026-04-24","sn":"17725274","model":"PlumA+","hosp":"羅東聖母","unit":"醫工","issue":"N230/E437","eng":"Shawn","shipdate":"2026-05-05","trackno":"010122421956","result":""},{"id":"ORD-1120","date":"2026-04-24","sn":"21664912","model":"PlumA+","hosp":"輔大","unit":"8B","issue":"N186","eng":"Kevin","shipdate":"2026-05-05","trackno":"自取","result":""},{"id":"ORD-1121","date":"2026-04-24","sn":"21665975","model":"PlumA+","hosp":"振興","unit":"醫工","issue":"基座螺紋磨損無法固定","eng":"Shawn","shipdate":"2026-05-05","trackno":"自取","result":""},{"id":"ORD-1122","date":"2026-04-10","sn":"17723986","model":"PlumA+","hosp":"三總","unit":"醫工","issue":"不插電會叫，無法使用","eng":"Steve","shipdate":"2026-05-07","trackno":"自取","result":""},{"id":"ORD-1123","date":"2026-05-04","sn":"17760215","model":"PlumA+","hosp":"新光","unit":"SICU","issue":"固定鎖斷","eng":"Shawn","shipdate":"2026-05-06","trackno":"010116597570","result":""},{"id":"ORD-1124","date":"2026-05-04","sn":"21663188","model":"PlumA+","hosp":"中國醫","unit":"3I","issue":"E430、E343","eng":"Kevin","shipdate":"2026-05-06","trackno":"010122383685","result":""},{"id":"ORD-1125","date":"2026-05-04","sn":"21660552","model":"PlumA+","hosp":"中國醫","unit":"CCU","issue":"E322、前蓋鎖頭座破裂、Power board水痕","eng":"Kevin","shipdate":"2026-05-06","trackno":"010122383685","result":""},{"id":"ORD-1126","date":"2026-05-04","sn":"21660958","model":"PlumA+","hosp":"中國醫","unit":"ER","issue":"E346","eng":"Kevin","shipdate":"2026-05-06","trackno":"010122383685","result":""}];
+
+let orders = [];
+let editId = null;
+
+function loadData(){
+  try{
+    const s = localStorage.getItem('iv_pump_orders_v2');
+    if(s){ orders = JSON.parse(s); return; }
+  }catch(e){}
+  orders = JSON.parse(JSON.stringify(SEED));
+  saveData();
+}
+function saveData(){
+  try{ localStorage.setItem('iv_pump_orders_v2', JSON.stringify(orders)); }catch(e){}
+}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const tabMap = {'dashboard':0,'new':1,'list':2};
+  document.querySelectorAll('.tab')[tabMap[t]].classList.add('active');
+  document.getElementById('panel-'+t).classList.add('active');
+  if(t==='dashboard') renderDashboard();
+  if(t==='list') renderList();
+}
+
+function showToast(msg, isErr){
+  const t = document.getElementById('toast');
+  t.style.background = isErr ? '#dc2626' : '#059669';
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+function modelBadge(m){
+  const cls = m==='PlumA+' ? 'badge-pluma' : m==='Plum360' ? 'badge-plum360' : 'badge-xld';
+  return `<span class="badge ${cls}">${m||'—'}</span>`;
+}
+
+function renderDashboard(){
+  const total = orders.length;
+  const shipped = orders.filter(o=>o.shipdate && o.shipdate !== '').length;
+  const pending = orders.filter(o=>!o.shipdate || o.shipdate === '').length;
+  const hosps = new Set(orders.map(o=>o.hosp).filter(Boolean)).size;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-shipped').textContent = shipped;
+  document.getElementById('stat-pending').textContent = pending;
+  document.getElementById('stat-hospitals').textContent = hosps;
+
+  const engs = ['Shawn','Kevin','Gary','Steve','Casper'];
+  const engCount = {}; engs.forEach(e=>engCount[e]=0);
+  orders.forEach(o=>{ if(o.eng) engCount[o.eng]=(engCount[o.eng]||0)+1; });
+  const engMax = Math.max(...Object.values(engCount),1);
+  document.getElementById('eng-chart').innerHTML = engs.map(e=>`
+    <div class="chart-row">
+      <span class="chart-name">${e}</span>
+      <div class="chart-bar-wrap"><div class="chart-bar" style="width:${Math.round(engCount[e]/engMax*100)}%"></div></div>
+      <span class="chart-count">${engCount[e]}</span>
+    </div>`).join('');
+
+  const hospCount = {};
+  orders.forEach(o=>{ if(o.hosp) hospCount[o.hosp]=(hospCount[o.hosp]||0)+1; });
+  const top5 = Object.entries(hospCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const hMax = top5[0]?top5[0][1]:1;
+  document.getElementById('hosp-chart').innerHTML = top5.length ? top5.map(([h,c])=>`
+    <div class="chart-row">
+      <span class="chart-name" title="${h}">${h}</span>
+      <div class="chart-bar-wrap"><div class="chart-bar" style="width:${Math.round(c/hMax*100)}%"></div></div>
+      <span class="chart-count">${c}</span>
+    </div>`).join('') : '<div style="color:#bbb;font-size:13px;padding:1rem 0">尚無資料</div>';
+
+  const recent = [...orders].reverse().slice(0,10);
+  document.getElementById('recent-tbody').innerHTML = recent.length ? recent.map(o=>`
+    <tr>
+      <td>${o.date||'—'}</td><td>${o.sn}</td><td>${modelBadge(o.model)}</td><td>${o.hosp}</td><td>${o.unit||'—'}</td>
+      <td title="${o.issue}">${o.issue}</td><td>${o.eng}</td><td>${o.shipdate||'—'}</td><td>${o.trackno||'—'}</td>
+    </tr>`).join('') : '<tr><td colspan="9" style="text-align:center;padding:2rem;color:#bbb">尚無資料</td></tr>';
+}
+
+function renderList(){
+  const kw = (document.getElementById('search-kw').value||'').toLowerCase();
+  const eng = document.getElementById('filter-eng').value;
+  const model = document.getElementById('filter-model').value;
+  const hosp = (document.getElementById('filter-hosp').value||'').toLowerCase();
+
+  const filtered = [...orders].reverse().filter(o=>{
+    if(eng && o.eng!==eng) return false;
+    if(model && o.model!==model) return false;
+    if(hosp && !o.hosp.toLowerCase().includes(hosp)) return false;
+    if(kw && !`${o.sn} ${o.hosp} ${o.issue} ${o.trackno} ${o.unit}`.toLowerCase().includes(kw)) return false;
+    return true;
+  });
+
+  document.getElementById('list-count').textContent = `顯示 ${filtered.length} 筆 / 共 ${orders.length} 筆`;
+  document.getElementById('list-tbody').innerHTML = filtered.length ? filtered.map(o=>`
+    <tr>
+      <td>${o.date||'—'}</td><td>${o.sn}</td><td>${modelBadge(o.model)}</td><td>${o.hosp}</td>
+      <td>${o.unit||'—'}</td><td title="${o.issue}">${o.issue}</td><td>${o.eng}</td>
+      <td>${o.shipdate||'—'}</td><td>${o.trackno||'—'}</td>
+      <td><button class="action-btn" onclick="openEditModal('${o.id}')">編輯</button></td>
+    </tr>`).join('') : '<tr><td colspan="10" style="text-align:center;padding:2rem;color:#bbb">無符合資料</td></tr>';
+}
+
+function submitOrder(){
+  const date = document.getElementById('f-date').value;
+  const sn = document.getElementById('f-sn').value.trim();
+  const model = document.getElementById('f-model').value;
+  const hosp = document.getElementById('f-hosp').value.trim();
+  const issue = document.getElementById('f-issue').value.trim();
+  const eng = document.getElementById('f-eng').value;
+  if(!date||!sn||!model||!hosp||!issue||!eng){ showToast('請填寫所有必填欄位（*）',true); return; }
+
+  const obj = {
+    id: 'ORD-'+ Date.now(),
+    date, sn, model, hosp,
+    unit: document.getElementById('f-unit').value.trim(),
+    issue, eng,
+    shipdate: document.getElementById('f-shipdate').value,
+    trackno: document.getElementById('f-trackno').value.trim(),
+    result: document.getElementById('f-result').value.trim(),
+  };
+  orders.push(obj);
+  saveData();
+  clearForm();
+  showToast('工單 '+obj.id+' 已新增！');
+}
+
+function clearForm(){
+  ['f-date','f-sn','f-model','f-hosp','f-unit','f-eng','f-issue','f-shipdate','f-trackno','f-result'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value = '';
+  });
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('form-title').textContent = '新增維修工單';
+  document.getElementById('form-id-display').textContent = '';
+  document.getElementById('submit-btn-text').textContent = '新增工單';
+}
+
+function openEditModal(id){
+  const o = orders.find(x=>x.id===id);
+  if(!o) return;
+  editId = id;
+  document.getElementById('modal-title').textContent = '編輯工單 — ' + o.id;
+  document.getElementById('m-date').value = o.date||'';
+  document.getElementById('m-sn').value = o.sn||'';
+  document.getElementById('m-model').value = o.model||'';
+  document.getElementById('m-hosp').value = o.hosp||'';
+  document.getElementById('m-unit').value = o.unit||'';
+  document.getElementById('m-eng').value = o.eng||'';
+  document.getElementById('m-issue').value = o.issue||'';
+  document.getElementById('m-shipdate').value = o.shipdate||'';
+  document.getElementById('m-trackno').value = o.trackno||'';
+  document.getElementById('m-result').value = o.result||'';
+  document.getElementById('edit-modal').classList.add('show');
+}
+
+function closeModal(){ document.getElementById('edit-modal').classList.remove('show'); editId=null; }
+
+function saveEdit(){
+  const idx = orders.findIndex(o=>o.id===editId);
+  if(idx<0) return;
+  orders[idx] = { ...orders[idx],
+    date: document.getElementById('m-date').value,
+    sn: document.getElementById('m-sn').value.trim(),
+    model: document.getElementById('m-model').value,
+    hosp: document.getElementById('m-hosp').value.trim(),
+    unit: document.getElementById('m-unit').value.trim(),
+    eng: document.getElementById('m-eng').value,
+    issue: document.getElementById('m-issue').value.trim(),
+    shipdate: document.getElementById('m-shipdate').value,
+    trackno: document.getElementById('m-trackno').value.trim(),
+    result: document.getElementById('m-result').value.trim(),
+  };
+  saveData();
+  closeModal();
+  renderList();
+  showToast('工單已更新！');
+}
+
+function deleteOrder(){
+  if(!confirm('確定刪除此工單？此操作無法還原。')) return;
+  orders = orders.filter(o=>o.id!==editId);
+  saveData();
+  closeModal();
+  renderList();
+  if(document.getElementById('panel-dashboard').classList.contains('active')) renderDashboard();
+  showToast('工單已刪除');
+}
+
+function exportExcel(){
+  const headers = ['#','送修日期','序號','機型','醫院','單位','叫修問題','工程師','出貨日','貨運單號','維修結果備註'];
+  const rows = [...orders].map((o,i)=>[
+    i+1, o.date, o.sn, o.model, o.hosp, o.unit, o.issue, o.eng, o.shipdate, o.trackno, o.result
+  ]);
+
+  // Build CSV with BOM for Excel Chinese support
+  const bom = '\uFEFF';
+  const csv = bom + [headers, ...rows].map(r=>r.map(c=>{
+    const s = String(c||'');
+    return s.includes(',') || s.includes('"') || s.includes('\n') ? '"'+s.replace(/"/g,'""')+'"' : s;
+  }).join(',')).join('\r\n');
+
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const today = new Date().toISOString().slice(0,10).replace(/-/g,'');
+  a.download = `維修紀錄_${today}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('已匯出 Excel（CSV格式），共 '+orders.length+' 筆');
+}
+
+function initHospList(){
+  const hosps = [...new Set(orders.map(o=>o.hosp).filter(Boolean))].sort();
+  ['hosp-list','hosp-list2'].forEach(id=>{
+    const dl = document.getElementById(id);
+    if(dl){ dl.innerHTML=''; hosps.forEach(h=>{ const op=document.createElement('option'); op.value=h; dl.appendChild(op); }); }
+  });
+}
+
+function init(){
+  document.getElementById('top-date').textContent = new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  loadData();
+  initHospList();
+  renderDashboard();
+  document.getElementById('edit-modal').addEventListener('click', e=>{ if(e.target===e.currentTarget) closeModal(); });
+}
+init();
+</script>
+</body>
+</html>
